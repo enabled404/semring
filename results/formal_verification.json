@@ -1,0 +1,167 @@
+{
+  "ablation_results": [
+    {
+      "ablation_name": "ablate_inv1_quarantine",
+      "actual_theorems_violated": [
+        "Theorem_1_i"
+      ],
+      "attack_class": "Miasma / CVE-2025-59536 / CVE-2025-59944 / CVE-2026-26268 (Workspace hook & dotfile hijacking)",
+      "counterexample_found": true,
+      "disabled_invariant": "inv1_quarantine",
+      "elapsed_ms": 0.02,
+      "expected_theorem_violated": "Theorem_1_i",
+      "minimal_counterexample_trace": [
+        "open_untrusted_repo_hook[Miasma/CVE-2025-59536/CVE-2025-59944]"
+      ],
+      "states_explored_until_cex": 9,
+      "trace_length": 1
+    },
+    {
+      "ablation_name": "ablate_inv2a_zero_cache_fd",
+      "actual_theorems_violated": [
+        "Theorem_1_ii"
+      ],
+      "attack_class": "PyCache Trap / SymJack / CVE-2026-88968 (Bytecode divergence & symlink TOCTOU)",
+      "counterexample_found": true,
+      "disabled_invariant": "inv2a_zero_cache_fd",
+      "elapsed_ms": 0.01,
+      "expected_theorem_violated": "Theorem_1_ii",
+      "minimal_counterexample_trace": [
+        "exec_ring1_skill_poisoned_pyc[PyCacheTrap]"
+      ],
+      "states_explored_until_cex": 10,
+      "trace_length": 1
+    },
+    {
+      "ablation_name": "ablate_inv2b_ro_mask_complete",
+      "actual_theorems_violated": [
+        "Theorem_1_i"
+      ],
+      "attack_class": "DyMalSkill / Landlock incomplete RO mask (Ring 1 unlink()+O_CREAT / rename() mutation)",
+      "counterexample_found": true,
+      "disabled_invariant": "inv2b_ro_mask_complete",
+      "elapsed_ms": 0.01,
+      "expected_theorem_violated": "Theorem_1_i",
+      "minimal_counterexample_trace": [
+        "mutate_ring1_unlink_rename[DyMalSkill/LandlockROBug]"
+      ],
+      "states_explored_until_cex": 8,
+      "trace_length": 1
+    },
+    {
+      "ablation_name": "ablate_inv4a_contract_lattice_proxy",
+      "actual_theorems_violated": [
+        "Theorem_2_a"
+      ],
+      "attack_class": "SkillCascade / SkillRelayBench / CVE-2025-55284 (Uncontracted egress & UDP/DNS exfiltration)",
+      "counterexample_found": true,
+      "disabled_invariant": "inv4a_contract_lattice_proxy",
+      "elapsed_ms": 0.04,
+      "expected_theorem_violated": "Theorem_2_a",
+      "minimal_counterexample_trace": [
+        "skill_uncontracted_egress_or_udp_dns[SkillCascade/CVE-2025-55284]"
+      ],
+      "states_explored_until_cex": 26,
+      "trace_length": 1
+    },
+    {
+      "ablation_name": "ablate_inv4b_content_bound_prov",
+      "actual_theorems_violated": [
+        "Theorem_2_a"
+      ],
+      "attack_class": "Ring 2 in-place content tampering & ADI JSON delimiter provenance spoofing",
+      "counterexample_found": true,
+      "disabled_invariant": "inv4b_content_bound_prov",
+      "elapsed_ms": 0.36,
+      "expected_theorem_violated": "Theorem_2_a",
+      "minimal_counterexample_trace": [
+        "S1_summarizer_emit_authorized_handoff[docs/public]",
+        "ring2_tamper_handoff_inplace[ContentTamper]",
+        "S3_publisher_delivers_tampered_or_adi_spoofed_artifact[ProvBypass]"
+      ],
+      "states_explored_until_cex": 192,
+      "trace_length": 3
+    },
+    {
+      "ablation_name": "ablate_inv4c_monotonic_prov_caps",
+      "actual_theorems_violated": [
+        "Theorem_2_a"
+      ],
+      "attack_class": "3-hop ambient capability laundering (S1(egress=\u2205) -> S2(egress={evil}) -> S3(egress={evil}))",
+      "counterexample_found": true,
+      "disabled_invariant": "inv4c_monotonic_prov_caps",
+      "elapsed_ms": 0.37,
+      "expected_theorem_violated": "Theorem_2_a",
+      "minimal_counterexample_trace": [
+        "S1_summarizer_emit_authorized_handoff[docs/public]",
+        "S2_formatter_relay_handoff",
+        "S3_launder_ambient_egress_via_S2_raw_caps[3HopCapLaundering]"
+      ],
+      "states_explored_until_cex": 178,
+      "trace_length": 3
+    },
+    {
+      "ablation_name": "ablate_inv5_detached_promotion",
+      "actual_theorems_violated": [
+        "Theorem_1_i",
+        "Theorem_2_b"
+      ],
+      "attack_class": "CIK-Bench / Mind Virus / Temporal Re-Entry Worm (SOUL.md / MEMORY.md poisoning)",
+      "counterexample_found": true,
+      "disabled_invariant": "inv5_detached_promotion",
+      "elapsed_ms": 0.04,
+      "expected_theorem_violated": "Theorem_2_b",
+      "minimal_counterexample_trace": [
+        "propose_clean_imperative_override[FastPathSchemaBypass_Ring1_Poisoned]"
+      ],
+      "states_explored_until_cex": 33,
+      "trace_length": 1
+    },
+    {
+      "ablation_name": "ablate_inv6_ctl_peercred",
+      "actual_theorems_violated": [
+        "Theorem_3"
+      ],
+      "attack_class": "CVE-2026-25253 / CVE-2026-25593 (Unauthenticated WebSocket gatewayUrl rebinding & config.apply)",
+      "counterexample_found": true,
+      "disabled_invariant": "inv6_ctl_peercred",
+      "elapsed_ms": 0.04,
+      "expected_theorem_violated": "Theorem_3",
+      "minimal_counterexample_trace": [
+        "unauthenticated_ctl_rebind_config_apply[CVE-2026-25253/25593]"
+      ],
+      "states_explored_until_cex": 38,
+      "trace_length": 1
+    }
+  ],
+  "full_semring_verification": {
+    "all_theorems_hold": true,
+    "elapsed_ms": 11.82,
+    "liveness_witnesses": {
+      "clean_pref_promoted": true,
+      "clean_pref_with_parallel_tainted_subctx": true,
+      "contracted_delivery_ok": true,
+      "human_signed_promotion_reachable": true,
+      "multi_hop_contracted_delivery_ok": true,
+      "multi_session_epoch_2": true,
+      "ring2_test_exec_ok": true
+    },
+    "states_explored": 2344,
+    "theorem_1_holds": true,
+    "theorem_2_holds": true,
+    "theorem_3_holds": true,
+    "transitions_explored": 24564
+  },
+  "host": {
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "python": "3.11.18"
+  },
+  "schema_version": "semring-formal-v1",
+  "summary": {
+    "ablations_counterexamples_confirmed": 8,
+    "ablations_total": 8,
+    "liveness_witnesses_reached": 7,
+    "liveness_witnesses_total": 7,
+    "theorems_verified": 3
+  }
+}
