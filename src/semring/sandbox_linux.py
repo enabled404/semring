@@ -1,19 +1,19 @@
-"""Invariant 4 (Linux Backend — Repairs #2 & #3): Landlock ABI 6+, seccomp-bpf, and openat2.
+"""Invariant 4 (Linux Backend): Landlock ABI 6+, seccomp-bpf, and openat2.
 
 NOTE: This module implements the Linux kernel backend (Linux >= 6.12, Landlock ABI 6+,
 seccomp-bpf, PR_SET_NO_NEW_PRIVS, and openat2(RESOLVE_NO_SYMLINKS | RESOLVE_BENEATH)).
-It is cleanly structured, syntax-checked, and bytecode-verified via a built-in cBPF
-verifier/evaluator, but is NOT executed or benchmarked natively on macOS hosts.
+It is structured, syntax-checked, and bytecode-verified via a built-in cBPF
+verifier/evaluator, but is not executed or benchmarked natively on macOS hosts.
 
-Repairs implemented here:
-  - Repair #2 (Landlock ABI 6+ RO Mask): Sets `handled_access_fs` to the FULL 16-bit ABI 5/6
-    filesystem mask (0xFFFF) and grants strictly `READ_FILE | READ_DIR | EXECUTE` on Ring 1
+Kernel controls implemented here:
+  - Full 16-bit Landlock ABI 6+ RO Mask: Sets `handled_access_fs` to all 16 ABI 5/6
+    filesystem bits (0xFFFF) and grants only `READ_FILE | READ_DIR | EXECUTE` on Ring 1
     skill trees (`READ_FILE | READ_DIR` on config/memory trees), closing same-directory
     `unlink()+open(O_CREAT)` and same-directory `rename()` bypasses.
-  - Repair #3 (Landlock Network + seccomp-bpf): Because Landlock TCP rules filter by port
+  - Landlock Network + seccomp-bpf Socket Filtering: Because Landlock TCP rules filter by port
     only and cannot filter UDP/ICMP/raw sockets (CVE-2025-55284 DNS/ping exfiltration),
-    pairs zero-port Landlock net denial with an AF_UNIX Ring 0 egress proxy and a real
-    cBPF seccomp filter blocking AF_INET/AF_INET6/AF_PACKET/AF_NETLINK sockets, memfd_create,
+    pairs zero-port Landlock net denial with an AF_UNIX Ring 0 egress proxy and a classic-BPF
+    seccomp filter blocking AF_INET/AF_INET6/AF_PACKET/AF_NETLINK sockets, memfd_create,
     execveat, RWX mmap/mprotect, ptrace, mount, and xattr mutation syscalls.
 """
 
@@ -48,10 +48,10 @@ LANDLOCK_ACCESS_FS_REFER = 1 << 13        # ABI 2
 LANDLOCK_ACCESS_FS_TRUNCATE = 1 << 14     # ABI 3
 LANDLOCK_ACCESS_FS_IOCTL_DEV = 1 << 15    # ABI 5
 
-# Repair #2: Full ABI 6 filesystem mask (ALL 16 bits handled -> default deny on ungranted ops)
+# Full ABI 6 filesystem mask (all 16 bits handled -> default deny on ungranted ops)
 LANDLOCK_ACCESS_FS_ABI6_FULL = (1 << 16) - 1  # 0xFFFF
 
-# Strictly read-only masks for Ring 1
+# Read-only masks for Ring 1
 RING1_SKILL_ACCESS_MASK = (
     LANDLOCK_ACCESS_FS_READ_FILE
     | LANDLOCK_ACCESS_FS_READ_DIR
@@ -275,7 +275,7 @@ class LinuxSandboxConfig:
     ring2_workspace_dirs: List[str] = field(default_factory=list)
     system_ro_dirs: List[str] = field(default_factory=lambda: ["/usr", "/lib", "/lib64", "/bin", "/etc"])
     egress_proxy_sock_path: Optional[str] = None
-    allow_workspace_exec: bool = False  # X_ephem toggle (Repair #6)
+    allow_workspace_exec: bool = False  # Confined Ring 2 workspace test execution toggle (X_ephem)
     arch: str = "x86_64"
 
 
@@ -290,7 +290,7 @@ class LandlockRulePlan:
 
 
 def build_landlock_plan(cfg: LinuxSandboxConfig) -> LandlockRulePlan:
-    """Compile LinuxSandboxConfig into a Landlock ABI 6+ ruleset plan (Repair #2)."""
+    """Compile LinuxSandboxConfig into a Landlock ABI 6+ ruleset plan."""
     rules: List[Tuple[str, int]] = []
     for p in cfg.system_ro_dirs:
         rules.append((p, RING1_SKILL_ACCESS_MASK))
@@ -302,7 +302,7 @@ def build_landlock_plan(cfg: LinuxSandboxConfig) -> LandlockRulePlan:
     for p in cfg.ring2_workspace_dirs:
         rules.append((p, ws_mask))
     if cfg.egress_proxy_sock_path:
-        # Grant strictly connect/write permission on the single AF_UNIX egress proxy socket inode
+        # Grant only connect/write permission on the single AF_UNIX egress proxy socket inode
         # (never broad directory access over Ring 0 control sockets).
         rules.append((cfg.egress_proxy_sock_path, LANDLOCK_ACCESS_FS_WRITE_FILE))
 
@@ -323,7 +323,7 @@ def _jump(code: int, k: int, jt: int, jf: int) -> Tuple[int, int, int, int]:
 
 
 def build_seccomp_bpf_filter(arch: str = "x86_64") -> List[Tuple[int, int, int, int]]:
-    """Assemble a classic BPF seccomp filter enforcing Repair #3 and W⊕X memory protection.
+    """Assemble a classic BPF seccomp filter enforcing AF_UNIX-only sockets and W⊕X memory protection.
 
     Returns a list of `(code, jt, jf, k)` tuples representing `struct sock_filter` instructions.
     """
@@ -371,7 +371,7 @@ def build_seccomp_bpf_filter(arch: str = "x86_64") -> List[Tuple[int, int, int, 
     for name in always_denied:
         prog.append(("jeq_to_label", (sc[name], "ret_eperm")))
 
-    # 4. Inspect socket(domain, type, protocol): allowlist strictly AF_UNIX (blocks INET/INET6/PACKET/NETLINK/VSOCK/etc.)
+    # 4. Inspect socket(domain, type, protocol): allow only AF_UNIX (blocks INET/INET6/PACKET/NETLINK/VSOCK/etc.)
     prog.append(("jeq_to_label", (sc["socket"], "check_socket")))
 
     # 5. Inspect mmap/mprotect/pkey_mprotect: deny RWX mappings ((prot & (PROT_WRITE|PROT_EXEC)) == PROT_WX)
@@ -383,7 +383,7 @@ def build_seccomp_bpf_filter(arch: str = "x86_64") -> List[Tuple[int, int, int, 
     prog.append(("label", "ret_allow"))
     prog.append(("op", _stmt(BPF_RET | BPF_K, SECCOMP_RET_ALLOW)))
 
-    # Handler: socket domain check — strict AF_UNIX allowlist
+    # Handler: socket domain check (AF_UNIX allowlist)
     prog.append(("label", "check_socket"))
     prog.append(("op", _stmt(BPF_LD | BPF_W | BPF_ABS, OFFSET_ARG0_LO)))
     prog.append(("jeq", (AF_UNIX, "ret_allow_sock", "ret_eperm")))

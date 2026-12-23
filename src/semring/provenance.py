@@ -1,4 +1,4 @@
-"""Invariant 4 (Repair #4): Ring 0 Content-Bound HMAC-SHA256 Provenance Ledger.
+"""Invariant 4: Ring 0 Content-Bound HMAC-SHA256 Provenance Ledger.
 
 Replaces fragile user.* xattrs (which lacked content hashes and write interposition) with
 an out-of-band Ring 0 ledger keyed by Ring 0 secret K_0:
@@ -217,7 +217,7 @@ class ProvenanceLedger:
         return entry
 
     def verify_file(self, workspace_root: str, rel_path: str) -> ProvenanceVerification:
-        """Verify file contents and inode against Ring 0 HMAC ledger (strictly fail-closed)."""
+        """Verify file contents and inode against Ring 0 HMAC ledger (fail-closed)."""
         ws_real = os.path.realpath(workspace_root)
         try:
             clean_rel = normalize_relpath(rel_path)

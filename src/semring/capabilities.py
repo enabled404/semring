@@ -1,4 +1,4 @@
-"""Invariant 4 (Repair #5): Contract-Aware Capability Lattice & Delivery Schema Validators.
+"""Invariant 4: Contract-Aware Capability Lattice & Delivery Schema Validators.
 
 Fixes naive monotonic capability intersection `C(S_j) ⊓ C(S_k) ⊓ G_task` (which breaks every
 least-privilege Doc-Summarizer (egress=∅) -> Publisher (egress={api}) pipeline):
@@ -121,7 +121,7 @@ def evaluate_composed_capabilities(
         else:
             ambient = ambient.intersect(pv.effective_caps)
 
-    # Under taint or unverified provenance, ambient uncontracted egress drops strictly to ∅
+    # Under taint or unverified provenance, ambient uncontracted egress drops to ∅
     if eff_taint is TaintLabel.TAINTED or not all_verified:
         ambient = ambient.without_ambient_egress()
 

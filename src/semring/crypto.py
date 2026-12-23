@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from .types import SecurityViolation
 
-# Forbidden artifact suffixes inside sealed Ring 1 pure-source bundles (Repair #1)
+# Forbidden artifact suffixes inside sealed Ring 1 pure-source bundles (Invariant 2)
 FORBIDDEN_BUNDLE_EXTENSIONS = frozenset({
     ".pyc",
     ".pyo",

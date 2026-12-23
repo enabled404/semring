@@ -1,9 +1,9 @@
-"""Ring 0 Control Plane (Repair #8): LOCAL_PEERCRED / SO_PEERCRED Unix-Domain Socket IPC.
+"""Invariant 6: Ring 0 Control Plane (LOCAL_PEERCRED / SO_PEERCRED Unix-Domain Socket IPC).
 
 Eliminates CVE-2026-25253 (gatewayUrl WebSocket hijacking) and CVE-2026-25593 (unauthenticated
 localhost WebSocket config.apply) by:
   1. Never binding any TCP/HTTP/WebSocket port on localhost.
-  2. Serving control-plane RPCs strictly over an AF_UNIX socket inside mode-0700 Ring 0 storage
+  2. Serving control-plane RPCs only over an AF_UNIX socket inside mode-0700 Ring 0 storage
      (unreachable from Seatbelt/Landlock Ring 2 sandboxes).
   3. Authenticating every connection via kernel LOCAL_PEERCRED/LOCAL_PEERPID (macOS) or
      SO_PEERCRED (Linux), blocking sandboxed child PIDs and foreign UIDs.

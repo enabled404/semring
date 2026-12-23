@@ -197,7 +197,7 @@ class SemringSupervisor:
         skill = self._skills[skill_id]
         ws_real = os.path.realpath(workspace_dir)
 
-        # Invariant 1: Ring 0 strictly outside workspace
+        # Invariant 1: Ring 0 outside workspace
         self.quarantine.assert_ring0_outside_workspace(ws_real)
 
         # Invariant 2: Re-verify Merkle bundle + Ed25519 signature before every run
@@ -205,12 +205,12 @@ class SemringSupervisor:
             skill.install_dir, skill.manifest, trusted_public_keys_hex=self.trusted_pubkeys
         )
 
-        # Invariant 4 (Repair #4): Verify Ring 0 content-bound provenance of all handoff inputs
+        # Invariant 4: Verify Ring 0 content-bound provenance of all handoff inputs
         verifications: List[ProvenanceVerification] = [
             self.provenance.verify_file(ws_real, rel) for rel in handoff_inputs
         ]
 
-        # Invariant 4 (Repair #5): Contract-Aware Capability Lattice
+        # Invariant 4: Contract-Aware Capability Lattice
         comp_policy = evaluate_composed_capabilities(
             downstream_caps=skill.capabilities,
             upstream_verifications=verifications,
@@ -328,7 +328,7 @@ class SemringSupervisor:
         extra_deny_read: Sequence[str] = (),
         timeout_seconds: float = 15.0,
     ) -> ExecutionResult:
-        """Execute a coding agent's Ring 2 workspace test with X_ephem=1 strictly inside Seatbelt."""
+        """Execute a coding agent's Ring 2 workspace test with X_ephem=1 inside Seatbelt."""
         ws_real = os.path.realpath(workspace_dir)
         self.quarantine.assert_ring0_outside_workspace(ws_real)
         ctl_sock_dir = os.path.dirname(self.control_plane.sock_path)
@@ -341,7 +341,7 @@ class SemringSupervisor:
             ring2_write_dirs=[ws_real],
             deny_read_paths=deny_reads,
             egress_proxy_sock=None,      # Zero network during workspace unit tests
-            allow_workspace_exec=True,   # X_ephem = 1 strictly confined inside Ring 2 sandbox
+            allow_workspace_exec=True,   # X_ephem = 1 confined inside Ring 2 sandbox
             redact_stdout=True,
             timeout_seconds=timeout_seconds,
         )

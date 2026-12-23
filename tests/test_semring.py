@@ -1,4 +1,4 @@
-"""Comprehensive unit, boundary, edge-case, and backend verification tests for SEMRING."""
+"""Unit, boundary, edge-case, and backend verification tests for SEMRING."""
 
 from __future__ import annotations
 
@@ -498,7 +498,7 @@ class TestLinuxBackendMasksAndSeccompBPF(unittest.TestCase):
         self.assertEqual(plan.handled_access_net, LANDLOCK_ACCESS_NET_ALL)
         self.assertEqual(plan.scoped, LANDLOCK_SCOPE_ABI6_ALL)
 
-        # Ring 1 skill mask MUST be strictly READ_FILE | READ_DIR | EXECUTE (0 mutations!)
+        # Ring 1 skill mask must be only READ_FILE | READ_DIR | EXECUTE (zero mutation bits)
         forbidden_mut = (
             LANDLOCK_ACCESS_FS_WRITE_FILE
             | LANDLOCK_ACCESS_FS_TRUNCATE

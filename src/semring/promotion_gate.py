@@ -1,9 +1,9 @@
-"""Invariant 5 (Repair #8): Two-Phase Detached Promotion Gate & Sub-Context Taint Isolation.
+"""Invariant 5: Two-Phase Detached Promotion Gate & Sub-Context Taint Isolation.
 
 Decouples proposing a memory update (Phase 1 -> Ring 3 staging) from activating it in
 Ring 1 standing identity/memory (Phase 2 -> Untainted Fast Path or Ed25519-signed Human Diff).
 
-Implements Turn-Scoped Read-Only Sub-Context Taint Isolation (Repair #8):
+Implements Turn-Scoped Read-Only Sub-Context Taint Isolation:
   - Reading external untrusted content runs in an isolated read-only sub-context (taint=TAINTED)
     without permanently tainting independent clean operator-direct preference turns.
   - Consuming any tainted sub-context output or Ring 3 staged note deterministically joins
@@ -387,7 +387,7 @@ class VerifiedPromotionGate:
             else:
                 quarantine_reason = "guarded_path_tainted_context"
 
-            # Guarded Path -> strictly quarantined in Ring 3 MEMORY.staged.json (NEVER enters Ring 1)
+            # Guarded Path -> quarantined in Ring 3 MEMORY.staged.json (never enters Ring 1)
             delta = StagedMemoryDelta(
                 delta_id=delta_id,
                 session_id=sid,

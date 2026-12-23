@@ -1,7 +1,7 @@
-"""Invariant 4 (Repairs #3 & #5): Ring 0 AF_UNIX Destination-Ticket Egress Proxy.
+"""Invariant 4: Ring 0 AF_UNIX Destination-Ticket Egress Proxy.
 
 Runs outside the Ring 2 sandbox as part of the SEMRING TCB. Sandboxed processes have ALL
-IP/UDP/TCP/ICMP/raw networking denied by the OS kernel and may connect strictly to this
+IP/UDP/TCP/ICMP/raw networking denied by the OS kernel and may connect only to this
 AF_UNIX socket. Every outbound request must present a Ring 0 HMAC-signed DeliveryTicket
 matching destination domain, path prefix, content-bound artifact hash, and payload schema.
 """
@@ -310,7 +310,7 @@ class DestinationTicketEgressProxy:
     def _handle_conn(self, conn: socket.socket) -> None:
         try:
             conn.settimeout(2.0)
-            # Verify peer UID matches Ring 0 owner on macOS/Linux (strictly fail-closed)
+            # Verify peer UID matches Ring 0 owner on macOS/Linux (fail-closed)
             if not self._check_peer_uid(conn):
                 resp = {"status": 403, "allowed": False, "reason": "peer_uid_mismatch"}
             else:

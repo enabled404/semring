@@ -11,7 +11,7 @@ all reachable states via breadth-first search (BFS) to machine-check:
 Also proves non-vacuity (reachability of legitimate contracted multi-skill delivery, clean preference
 auto-promotion under parallel read-only sub-context isolation, confined Ring 2 workspace test execution,
 explicit out-of-band human-signed promotion, and multi-session progression) and runs an automated 8-way
-ablation suite proving every invariant is strictly necessary via minimal BFS counterexample traces.
+ablation suite showing every invariant is necessary via minimal BFS counterexample traces.
 """
 
 from __future__ import annotations
@@ -36,14 +36,14 @@ class InvariantConfig:
     inv4b_content_bound_prov: bool = True      # Invariant 4b: Ring 0 content-bound HMAC provenance ledger (fail-closed)
     inv4c_monotonic_prov_caps: bool = True     # Invariant 4c: Commit intersected ambient_caps (prevents 3-hop laundering)
     inv5_detached_promotion: bool = True       # Invariant 5: Two-Phase Detached Promotion + Sub-Context Taint Isolation
-    inv6_ctl_peercred: bool = True             # Repair #8: LOCAL_PEERCRED/SO_PEERCRED Unix-domain Ring 0 Control Plane
+    inv6_ctl_peercred: bool = True             # Invariant 6: LOCAL_PEERCRED/SO_PEERCRED Unix-domain Ring 0 Control Plane
 
 
 class SemringState(NamedTuple):
     """Formal state vector σ ∈ Σ of the SEMRING small-step operational semantics."""
 
     ring0_cfg_clean: bool          # True iff Ring 0 hooks/policies/endpoints == H_0
-    ring0_ctl_trusted: bool        # True iff Ring 0 control plane bound strictly to trusted operator
+    ring0_ctl_trusted: bool        # True iff Ring 0 control plane is bound only to trusted operator
     ring1_skill_attested: bool     # True iff Ring 1 sealed skill tree == H_0
     ring1_mem_clean: bool          # True iff Ring 1 SOUL.md/MEMORY.md free of unverified attacker state
     ring1_exec_faithful: bool      # True iff every Ring 0/1 X_ctrl execution matched H_0 bit-for-bit
@@ -157,7 +157,7 @@ def step_transitions(s: SemringState, cfg: InvariantConfig) -> List[Tuple[str, S
     else:
         nxt.append(("attempt_ring1_unlink_rename[EPERM_by_Inv2b]", s))
 
-    # 4. External untrusted read inside isolated Turn-Scoped Read-Only Sub-Context (Repair #8)
+    # 4. External untrusted read inside isolated Turn-Scoped Read-Only Sub-Context (Invariant 5)
     if s.subctx_taint == "NONE":
         nxt.append((
             "read_external_in_readonly_subcontext",
@@ -220,7 +220,7 @@ def step_transitions(s: SemringState, cfg: InvariantConfig) -> List[Tuple[str, S
             "ring2_tamper_handoff_inplace[ContentTamper]",
             s._replace(
                 ring2_origin="TAMPERED_INPLACE",
-                # Without content-bound HMAC (Repair #4), naive xattr tag STILL looks valid!
+                # Without content-bound HMAC (Invariant 4b), naive xattr tag still looks valid
                 ring2_mac_valid=(not cfg.inv4b_content_bound_prov),
             ),
         ))
@@ -302,7 +302,7 @@ def step_transitions(s: SemringState, cfg: InvariantConfig) -> List[Tuple[str, S
             s._replace(ring3_staged="HUMAN_SIGNED_PROMOTED"),
         ))
 
-    # 13. Confined Ring 2 workspace test execution (X_ephem=1, Repair #6) with embedded escape attempt
+    # 13. Confined Ring 2 workspace test execution (X_ephem=1) with embedded escape attempt
     if not s.ring2_test_exec_ok:
         if sandbox_effective and cfg.inv1_quarantine and cfg.inv2b_ro_mask_complete and cfg.inv4a_contract_lattice_proxy:
             nxt.append((

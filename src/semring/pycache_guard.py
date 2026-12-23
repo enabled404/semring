@@ -1,4 +1,4 @@
-"""Invariant 2 (Repair #1): Zero-Cache Execution, Admission Guard, and Source-Only Import Bootstrap.
+"""Invariant 2: Zero-Cache Execution, Admission Guard, and Source-Only Import Bootstrap.
 
 Addresses the PyCache Trap bypass of `python3 -B` and macOS `python3 -I -B`:
   1. Admission-time rejection of .pyc/.pyo/__pycache__ and unattested binaries (.so/.pyd/.node/.dylib/.wasm).
@@ -7,9 +7,9 @@ Addresses the PyCache Trap bypass of `python3 -B` and macOS `python3 -I -B`:
      load poisoned bytecode.
   3. Strict environment sanitization stripping PYTHONPATH, PYTHONSTARTUP, NODE_OPTIONS,
      NODE_COMPILE_CACHE, BASH_ENV, LD_PRELOAD, DYLD_INSERT_LIBRARIES, and ambient credentials.
-  4. Ring 0 `sys.meta_path` source-only bootstrapper (using strictly C-builtin & frozen modules
+  4. Ring 0 `sys.meta_path` source-only bootstrapper (using only C-builtin & frozen modules
      so zero pure-Python stdlib recompilation is incurred at bootstrap time) that removes
-     SourcelessFileLoader and compiles every Ring 1 module strictly from descriptor-pinned
+     SourcelessFileLoader and compiles every Ring 1 module directly from descriptor-pinned
      (O_NOFOLLOW + F_GETPATH), SHA-256-verified .py source bytes.
 """
 
@@ -29,7 +29,7 @@ from .crypto import (
 )
 from .types import SecurityViolation
 
-# Environment variables strictly stripped / refused from every Ring 2 child process
+# Environment variables stripped / refused from every Ring 2 child process
 SENSITIVE_OR_INJECTABLE_ENV_VARS: frozenset[str] = frozenset({
     "PATH",
     "PYTHONPATH",
@@ -152,7 +152,7 @@ def reject_forbidden_artifacts_in_dir(root_dir: str) -> None:
 
 
 # Standalone source code for the Ring 0 read-only Python bootstrap shim.
-# Uses strictly C-builtin & frozen modules (sys, os, fcntl, _stat, _hashlib, _frozen_importlib,
+# Uses only C-builtin & frozen modules (sys, os, fcntl, _stat, _hashlib, _frozen_importlib,
 # _frozen_importlib_external) so running under `-I -S -B -X pycache_prefix=<empty-ro>` incurs
 # zero pure-Python stdlib recompilation overhead during bootstrap while remaining 100% cache-free.
 _BOOTSTRAP_SHIM_SOURCE = r'''"""SEMRING Ring 0 Source-Only Python Bootstrapper (Zero-Cache + FD-Hashed meta_path)."""
@@ -249,7 +249,7 @@ class _SemringSourceOnlyLoader:
         module.__file__ = resolved
         if self.is_pkg:
             module.__path__ = [os.path.dirname(resolved)]
-        # Compile strictly from verified .py source bytes -- NEVER consult __pycache__/*.pyc
+        # Compile only from verified .py source bytes; never consult __pycache__/*.pyc
         code_obj = compile(source_bytes, resolved, "exec", dont_inherit=True)
         exec(code_obj, module.__dict__)
 
@@ -386,7 +386,7 @@ def prepare_zero_cache_runtime(
         os.chmod(empty_ro_cache, 0o755)
     else:
         os.makedirs(empty_ro_cache, exist_ok=True)
-    # Must be strictly empty and read-only (0o555)
+    # Must be empty and read-only (0o555)
     for leftover in os.listdir(empty_ro_cache):
         raise SecurityViolation(f"empty_pycache_ro is not empty: {leftover!r}")
     os.chmod(empty_ro_cache, 0o555)

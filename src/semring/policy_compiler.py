@@ -1,4 +1,4 @@
-"""Invariant 3 (Repair #7): Declarative Policy IR and Deterministic Lowering Engine.
+"""Invariant 3: Declarative Policy IR and Deterministic Lowering Engine.
 
 Compiles structured YAML/JSON skill manifests and Markdown rule files (CLAUDE.md / AGENTS.md)
 into deterministic OS sandbox, egress proxy, environment, and stdout-redactor rules while
@@ -465,7 +465,7 @@ def compile_markdown_policy(markdown_text: str, source_name: str = "CLAUDE.md") 
             )
             continue
 
-        # 2f. Explicit egress domain allowlist (strictly guarded against negation inversion!)
+        # 2f. Explicit egress domain allowlist (guarded against negation inversion)
         if (
             not has_negation
             and re.search(r"\b(egress|outbound|network|http|https|api)\b", low)

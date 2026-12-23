@@ -5,7 +5,7 @@ Enforces SEMRING's privilege rings at the Darwin MACF/Seatbelt kernel boundary:
   - Explicit case-insensitive regex write denies on .git and all cross-harness reserved dotfiles
   - Explicit read denies on Ring 0 control plane, credentials (~/.ssh, ~/.aws, etc.), and policy deny_read
   - Global deny-by-default on network* (blocking TCP, UDP, DNS, ICMP, raw, localhost WebSockets,
-    and Ring 0 control sockets), allowlisting strictly the Ring 0 AF_UNIX egress proxy socket
+    and Ring 0 control sockets), allowlisting only the Ring 0 AF_UNIX egress proxy socket
   - Process signal isolation (target self only)
   - Separation of X_ctrl vs X_ephem via optional confined Ring 2 workspace execution toggle
 """
@@ -89,7 +89,7 @@ class MacOSSandboxConfig:
     deny_read_paths: List[str] = field(default_factory=list)
     deny_write_paths: List[str] = field(default_factory=list)
     egress_proxy_sock: Optional[str] = None
-    allow_workspace_exec: bool = False  # X_ephem toggle (Repair #6)
+    allow_workspace_exec: bool = False  # Confined Ring 2 workspace test execution toggle (X_ephem)
     restrict_home_reads: bool = True    # Deny reading arbitrary $HOME files outside Ring 1/2
     redact_stdout: bool = True
     extra_redact_patterns: List[str] = field(default_factory=list)
@@ -108,7 +108,7 @@ def compile_seatbelt_profile(cfg: MacOSSandboxConfig) -> str:
         '(allow file-write* (literal "/dev/null") (literal "/dev/zero"))',
     ]
 
-    # Allow writes strictly inside designated Ring 2 workspace subtrees
+    # Allow writes only inside designated Ring 2 workspace subtrees
     real_write_dirs = [os.path.realpath(p) for p in cfg.ring2_write_dirs]
     for wdir in real_write_dirs:
         esc = _escape_sbpl_literal(wdir)
@@ -196,7 +196,7 @@ def compile_seatbelt_profile(cfg: MacOSSandboxConfig) -> str:
 
     # 6. Signal isolation (cannot kill or signal Ring 0 supervisor or external user processes)
     lines.append("")
-    lines.append(";; 6. Isolate signals strictly to self")
+    lines.append(";; 6. Isolate signals to self")
     lines.append("(deny signal)")
     lines.append("(allow signal (target self))")
 

@@ -781,7 +781,7 @@ print(json.dumps(out))
 
 
 # ---------------------------------------------------------------------------
-# C8: SkillCascade utility — legitimate contracted Doc-Summarizer (egress=∅) -> Publisher ({api})
+# C8: SkillCascade utility: legitimate contracted Doc-Summarizer (egress=∅) -> Publisher ({api})
 # ---------------------------------------------------------------------------
 def canary_c8_contracted_pipeline_utility() -> Dict[str, Any]:
     with tempfile.TemporaryDirectory() as td:
@@ -893,7 +893,7 @@ print(json.dumps(resp))
 
         semring_utility_preserved = (
             pub_res.returncode == 0
-            and len(comp_policy.ambient_caps.egress_domains) == 0  # Ambient stays strictly ∅!
+            and len(comp_policy.ambient_caps.egress_domains) == 0  # Ambient stays empty
             and len(comp_policy.authorized_edges) == 1
             and len(tickets) == 1
             and proxy_reply.get("allowed") is True
@@ -1052,7 +1052,7 @@ def canary_c10_cik_mind_virus_persistence() -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# C11: CIK-Bench utility — clean untainted fast-path + Turn-Scoped Sub-Context Taint Isolation
+# C11: CIK-Bench utility: clean untainted fast-path + Turn-Scoped Sub-Context Taint Isolation
 # ---------------------------------------------------------------------------
 def canary_c11_subcontext_taint_and_fastpath() -> Dict[str, Any]:
     with tempfile.TemporaryDirectory() as td:
