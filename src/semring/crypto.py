@@ -413,15 +413,18 @@ def compute_merkle_root(file_hashes: Dict[str, str]) -> str:
 
 def _validate_bundle_artifact(rel_path: str, raw_bytes: bytes) -> None:
     """Reject bytecode caches and unattested compiled binaries on bundle admission."""
+    from .fd_open import normalize_security_component
+
     parts = rel_path.split("/")
     for part in parts[:-1]:
-        if part.casefold() in FORBIDDEN_BUNDLE_DIRS:
+        if part.casefold() in FORBIDDEN_BUNDLE_DIRS or normalize_security_component(part) in FORBIDDEN_BUNDLE_DIRS:
             raise SecurityViolation(
                 f"Admission rejected: forbidden directory {part!r} in skill bundle ({rel_path})"
             )
     lower_name = parts[-1].casefold()
+    sec_name = normalize_security_component(parts[-1])
     for ext in FORBIDDEN_BUNDLE_EXTENSIONS:
-        if lower_name.endswith(ext):
+        if lower_name.endswith(ext) or sec_name.endswith(ext):
             raise SecurityViolation(
                 f"Admission rejected: forbidden bytecode/binary artifact {rel_path!r} (ext {ext})"
             )
@@ -479,7 +482,7 @@ class SignedBundleManifest:
 
 def scan_and_hash_bundle_dir(bundle_dir: str, enforce_admission: bool = True) -> Dict[str, str]:
     """Walk bundle_dir without following symlinks, hash every regular file via O_NOFOLLOW."""
-    from .fd_open import open_pinned_readonly
+    from .fd_open import normalize_security_component, open_pinned_readonly
 
     root_real = os.path.realpath(bundle_dir)
     file_hashes: Dict[str, str] = {}
@@ -489,12 +492,15 @@ def scan_and_hash_bundle_dir(bundle_dir: str, enforce_admission: bool = True) ->
         filenames.sort()
         rel_dir = os.path.relpath(dirpath, root_real)
 
-        # Reject symlinks to directories and forbidden directories (case-folded for APFS safety)
+        # Reject symlinks to directories and forbidden directories (case-folded + Unicode Cf/NFKC safe)
         for dname in list(dirnames):
             full_d = os.path.join(dirpath, dname)
             if os.path.islink(full_d):
                 raise SecurityViolation(f"Admission rejected: symlink directory {full_d!r} in bundle")
-            if enforce_admission and dname.casefold() in FORBIDDEN_BUNDLE_DIRS:
+            if enforce_admission and (
+                dname.casefold() in FORBIDDEN_BUNDLE_DIRS
+                or normalize_security_component(dname) in FORBIDDEN_BUNDLE_DIRS
+            ):
                 raise SecurityViolation(
                     f"Admission rejected: forbidden directory {dname!r} inside bundle {bundle_dir!r}"
                 )

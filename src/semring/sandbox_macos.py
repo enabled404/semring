@@ -93,6 +93,7 @@ class MacOSSandboxConfig:
     restrict_home_reads: bool = True    # Deny reading arbitrary $HOME files outside Ring 1/2
     redact_stdout: bool = True
     extra_redact_patterns: List[str] = field(default_factory=list)
+    entropy_threshold: float = 4.2
     timeout_seconds: float = 15.0
 
 
@@ -265,7 +266,10 @@ def run_in_macos_sandbox(
 
     redacted_hits = 0
     if cfg.redact_stdout:
-        redactor = StdoutSecretRedactor(extra_patterns=cfg.extra_redact_patterns)
+        redactor = StdoutSecretRedactor(
+            extra_patterns=cfg.extra_redact_patterns,
+            entropy_threshold=cfg.entropy_threshold,
+        )
         out_clean, h1 = redactor.redact(raw_out)
         err_clean, h2 = redactor.redact(raw_err)
         redacted_hits = h1 + h2

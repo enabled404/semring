@@ -287,6 +287,11 @@ class SemringSupervisor:
             allow_workspace_exec=skill.policy_ir.workspace_exec,
             redact_stdout=skill.policy_ir.stdout_redact,
             extra_redact_patterns=skill.policy_ir.extra_redact_patterns,
+            entropy_threshold=(
+                skill.policy_ir.entropy_threshold
+                if skill.policy_ir.entropy_threshold is not None
+                else 4.2
+            ),
         )
 
         try:

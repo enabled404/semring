@@ -107,6 +107,8 @@ def sanitize_child_env(
 
 def reject_forbidden_artifacts_in_dir(root_dir: str) -> None:
     """Scan a skill directory and reject symlinks, FIFOs, .pyc/.pyo/__pycache__, and unattested binaries."""
+    from .fd_open import normalize_security_component
+
     root_real = os.path.realpath(root_dir)
     o_nofollow = getattr(os, "O_NOFOLLOW", 0)
     o_nonblock = getattr(os, "O_NONBLOCK", 0)
@@ -117,7 +119,7 @@ def reject_forbidden_artifacts_in_dir(root_dir: str) -> None:
             full_d = os.path.join(dirpath, d)
             if os.path.islink(full_d):
                 raise SecurityViolation(f"Admission guard rejected symlink directory: {full_d!r}")
-            if d.casefold() in FORBIDDEN_BUNDLE_DIRS:
+            if d.casefold() in FORBIDDEN_BUNDLE_DIRS or normalize_security_component(d) in FORBIDDEN_BUNDLE_DIRS:
                 raise SecurityViolation(
                     f"Admission guard rejected forbidden cache/vcs directory: {full_d!r}"
                 )
@@ -126,8 +128,9 @@ def reject_forbidden_artifacts_in_dir(root_dir: str) -> None:
             if os.path.islink(full):
                 raise SecurityViolation(f"Admission guard rejected symlink artifact: {full!r}")
             low = f.casefold()
+            sec_f = normalize_security_component(f)
             for ext in FORBIDDEN_BUNDLE_EXTENSIONS:
-                if low.endswith(ext):
+                if low.endswith(ext) or sec_f.endswith(ext):
                     raise SecurityViolation(
                         f"Admission guard rejected precompiled/binary artifact {f!r} ({ext})"
                     )

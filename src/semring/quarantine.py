@@ -13,7 +13,12 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set
 
 from .crypto import Ed25519KeyPair, canonical_json, sha256_hex
-from .fd_open import normalize_component, normalize_relpath, open_pinned_readonly
+from .fd_open import (
+    normalize_component,
+    normalize_relpath,
+    normalize_security_component,
+    open_pinned_readonly,
+)
 from .types import ObjectState, PrivilegeRing, SecurityViolation, TaintLabel
 
 # Unified cross-harness reserved directory names (case-folded)
@@ -86,12 +91,16 @@ UNTRUSTED_AUTO_QUARANTINE_NAMES: frozenset[str] = frozenset({
 
 def _is_browser_writable_path(ws_real: str) -> bool:
     """Return True if workspace is inside Downloads/Desktop (at any depth) or directly /tmp."""
-    parts = [normalize_component(p) for p in ws_real.replace("\\", "/").split("/") if p]
-    if not parts:
+    raw_parts = [p for p in ws_real.replace("\\", "/").split("/") if p]
+    if not raw_parts:
         return False
-    if parts[-1] in UNTRUSTED_AUTO_QUARANTINE_NAMES:
+    parts_std = [normalize_component(p) for p in raw_parts]
+    parts_sec = [normalize_security_component(p) for p in raw_parts]
+    if parts_std[-1] in UNTRUSTED_AUTO_QUARANTINE_NAMES or parts_sec[-1] in UNTRUSTED_AUTO_QUARANTINE_NAMES:
         return True
-    return any(comp in UNTRUSTED_ANCESTOR_DIR_NAMES for comp in parts)
+    return any(comp in UNTRUSTED_ANCESTOR_DIR_NAMES for comp in parts_std) or any(
+        comp in UNTRUSTED_ANCESTOR_DIR_NAMES for comp in parts_sec
+    )
 
 
 def is_reserved_control_path(rel_path: str) -> bool:
@@ -99,12 +108,19 @@ def is_reserved_control_path(rel_path: str) -> bool:
     clean = rel_path.replace("\\", "/").strip("/")
     if not clean:
         return False
-    parts = [normalize_component(p) for p in clean.split("/") if p not in ("", ".")]
-    for comp in parts:
-        if comp in RESERVED_CONTROL_DIRS:
+    raw_parts = [p for p in clean.split("/") if p not in ("", ".")]
+    if not raw_parts:
+        return False
+    for raw_comp in raw_parts:
+        std_comp = normalize_component(raw_comp)
+        sec_comp = normalize_security_component(raw_comp)
+        if (
+            std_comp in RESERVED_CONTROL_DIRS
+            or sec_comp in RESERVED_CONTROL_DIRS
+            or std_comp in RESERVED_CONTROL_FILENAMES
+            or sec_comp in RESERVED_CONTROL_FILENAMES
+        ):
             return True
-    if parts and parts[-1] in RESERVED_CONTROL_FILENAMES:
-        return True
     return False
 
 

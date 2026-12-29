@@ -241,6 +241,7 @@ class PolicyIR:
     denied_env_vars: List[str] = field(default_factory=list)
     stdout_redact: bool = True
     extra_redact_patterns: List[str] = field(default_factory=list)
+    entropy_threshold: Optional[float] = None
     workspace_exec: bool = False
     lowered_rules: List[LoweredRule] = field(default_factory=list)
     advisories: List[AdvisoryDiagnostic] = field(default_factory=list)

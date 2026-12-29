@@ -24,8 +24,19 @@ MAX_PATH_BUF = 1024
 
 
 def normalize_component(name: str) -> str:
-    """Case-fold and Unicode-NFC normalize a path component for reserved-path checks."""
-    return unicodedata.normalize("NFC", name).casefold()
+    """Case-fold and Unicode-NFC normalize a path component for filesystem equivalence checks."""
+    return unicodedata.normalize("NFC", unicodedata.normalize("NFC", name).casefold())
+
+
+def normalize_security_component(name: str) -> str:
+    """Fail-closed Unicode fold for security deny tables (NFKC + strip Cf format chars + casefold).
+
+    Closes HFS+/APFS ignorable-codepoint (e.g., U+200B zero-width space, U+FEFF BOM, U+00AD soft
+    hyphen) and fullwidth/compatibility dot confusable bypasses against reserved-path deny tables.
+    """
+    compat = unicodedata.normalize("NFKC", name)
+    stripped = "".join(ch for ch in compat if unicodedata.category(ch) != "Cf")
+    return unicodedata.normalize("NFC", stripped.casefold())
 
 
 def normalize_relpath(rel_path: str) -> str:
@@ -38,7 +49,7 @@ def normalize_relpath(rel_path: str) -> str:
     if not parts:
         raise SecurityViolation(f"Path resolves to root directory: {rel_path!r}")
     for part in parts:
-        if part == "..":
+        if part == ".." or normalize_security_component(part) == "..":
             raise SecurityViolation(f"Parent traversal ('..') forbidden in pinned open: {rel_path!r}")
     return "/".join(parts)
 
@@ -229,7 +240,14 @@ def write_pinned_workspace_file(
         _assert_within_root(resolved, root_real)
 
         # Double-check canonical resolved relative path against reserved control paths
-        rel_resolved = os.path.relpath(resolved, root_real).replace("\\", "/")
+        # (NFC-normalize both paths on Darwin so HFS+ NFD responses never skew os.path.relpath)
+        if platform.system() == "Darwin":
+            rel_resolved = os.path.relpath(
+                unicodedata.normalize("NFC", resolved),
+                unicodedata.normalize("NFC", root_real),
+            ).replace("\\", "/")
+        else:
+            rel_resolved = os.path.relpath(resolved, root_real).replace("\\", "/")
         assert_not_reserved_control_path(rel_resolved)
 
         # Truncate strictly AFTER descriptor verification succeeds
